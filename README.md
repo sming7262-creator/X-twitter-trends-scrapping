@@ -3,7 +3,7 @@
 ```markdown
 # X Twitter Trends Scraper
 
-This project is a Python-based web scraping application that fetches trending topics from Twitter (X.com) using **Selenium** and stores them in a MongoDB database. The application is powered by a **Flask** backend, making it easy to run locally and provide API endpoints for retrieving trends.
+This project is a Python-based web scraping application that fetches trending topics from Twitter (X.com) using **Selenium** and stores encrypted trend data in a MongoDB database. The application is powered by a **Flask** backend, making it easy to run locally and provide API endpoints for retrieving trends.
 
 ## Project Structure
 
@@ -27,7 +27,7 @@ X-twitter-trends-scrapping/
 
 1. **Selenium-Based Scraping**: Fetches live trending topics from Twitter using the Selenium WebDriver.
 2. **Scraper API**: Uses **ScraperAPI** as a proxy service to bypass restrictions like captchas, avoiding the need for paid mesh proxy services.
-3. **MongoDB Integration**: Stores the fetched trends in a MongoDB database.
+3. **MongoDB Integration**: Stores encrypted fetched trends and proxy metadata in a MongoDB database.
 4. **Flask Backend**: Provides an easy-to-use API and local hosting for managing trends.
 5. **Frontend UI**: Displays the fetched trends on a simple web interface (`index.html`).
 
@@ -51,27 +51,20 @@ pip install -r requirements.txt
 ```
 
 ### 3. Configure the Environment
-#### Option 1: Using `config.py`
-Edit the `config.py` file and add your sensitive details like:
-```python
-API_KEY = "your_scraperapi_key"
-USERNAME = "your_twitter_username"
-PASSWORD = "your_twitter_password"
-MONGO_URI = "your_mongo_db_uri"
-CHROMEDRIVER_PATH = "path_to_your_chromedriver"
-```
-
-#### Option 2: Using `.env` (Optional)
-Alternatively, you can store sensitive details in a `.env` file:
+Create a `.env` file:
 ```env
 API_KEY=your_scraperapi_key
 USERNAME=your_twitter_username
 PASSWORD=your_twitter_password
 MONGO_URI=your_mongo_db_uri
 CHROMEDRIVER_PATH=path_to_your_chromedriver
+DATA_ENCRYPTION_KEY=your_fernet_key
 ```
 
-Ensure you use the `dotenv` module to load these variables if you use `.env`.
+Generate `DATA_ENCRYPTION_KEY` with:
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
 
 ### 4. Run the Selenium Script
 The main scraping logic is in `selenium_script.py`. Run the script to scrape trending topics:
@@ -99,8 +92,16 @@ Open your browser and visit `http://127.0.0.1:5000/` to view the trends on the f
 
 - **Backend**: Flask
 - **Scraping**: Selenium with ScraperAPI
-- **Database**: MongoDB
+- **Database**: MongoDB with encrypted sensitive fields
 - **Frontend**: HTML (in `templates/index.html`)
+
+## Security
+
+- Trend arrays and proxy/IP metadata are encrypted before MongoDB insertion.
+- `/fetch-trends` decrypts stored data only when returning the API response.
+- Data access and storage events are appended to `security_audit.log` as JSONL.
+- Flask debug mode is disabled by default. Set `FLASK_DEBUG=true` only for local development.
+- Selenium no longer disables certificate validation or browser web security.
 
 ## Limitations
 

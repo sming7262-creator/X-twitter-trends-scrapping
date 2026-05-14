@@ -10,17 +10,17 @@ import uuid
 import time
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+from security import audit_log, encrypt_value
 
 
 
-import config  # Import your config file
+load_dotenv()
 
-# Fetch sensitive details from config
-API_KEY = config.API_KEY
-USERNAME = config.USERNAME
-PASSWORD = config.PASSWORD
-MONGO_URI = config.MONGO_URI
-CHROMEDRIVER_PATH = config.CHROMEDRIVER_PATH
+API_KEY = os.environ["API_KEY"]
+USERNAME = os.environ["USERNAME"]
+PASSWORD = os.environ["PASSWORD"]
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
+CHROMEDRIVER_PATH = os.getenv("CHROMEDRIVER_PATH", "chromedriver")
 
 
 client = MongoClient(MONGO_URI)
@@ -33,8 +33,6 @@ SCRAPERAPI_PROXY = f"http://api.scraperapi.com:8000?api_key={API_KEY}"
 # Set up Chrome options
 options = webdriver.ChromeOptions()
 options.add_argument(f"--proxy-server={SCRAPERAPI_PROXY}")
-options.add_argument("--ignore-certificate-errors")
-options.add_argument("--disable-web-security")
 options.add_argument("--headless")
 
 # Set up the driver
@@ -75,11 +73,13 @@ for topic in trending_topics:
 unique_id = str(uuid.uuid4())
 result = {
     "unique_id": unique_id,
-    "trends": trending_topics,
+    "trends": encrypt_value(trending_topics),
     "date_time": datetime.datetime.now(),
-    "ip_address": SCRAPERAPI_PROXY.split('@')[-1]
+    "ip_address": encrypt_value(SCRAPERAPI_PROXY.split('@')[-1]),
+    "encrypted": True,
 }
 collection.insert_one(result)
+audit_log("trends_stored", unique_id=unique_id, trend_count=len(trending_topics))
 print("Trending topics stored in MongoDB.")
 
 # Close the driver
